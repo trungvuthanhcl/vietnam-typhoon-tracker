@@ -392,27 +392,27 @@
     gHybrid: L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&hl=vi&gl=VN&x={x}&y={y}&z={z}", {
       subdomains: ["0", "1", "2", "3"],
       maxZoom: 20,
-      attribution: "&copy; Google Maps | Dữ liệu bão: NOAA IBTrACS v04r01",
+      attribution: "Lập bởi: Vũ Thành Trung | &copy; Google Maps | NOAA IBTrACS v04r01",
     }),
     gRoad: L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&hl=vi&gl=VN&x={x}&y={y}&z={z}", {
       subdomains: ["0", "1", "2", "3"],
       maxZoom: 20,
-      attribution: "&copy; Google Maps | Dữ liệu bão: NOAA IBTrACS v04r01",
+      attribution: "Lập bởi: Vũ Thành Trung | &copy; Google Maps | NOAA IBTrACS v04r01",
     }),
     gTerrain: L.tileLayer("https://mt{s}.google.com/vt/lyrs=p&hl=vi&gl=VN&x={x}&y={y}&z={z}", {
       subdomains: ["0", "1", "2", "3"],
       maxZoom: 20,
-      attribution: "&copy; Google Maps | Dữ liệu bão: NOAA IBTrACS v04r01",
+      attribution: "Lập bởi: Vũ Thành Trung | &copy; Google Maps | NOAA IBTrACS v04r01",
     }),
     gSat: L.tileLayer("https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
       subdomains: ["0", "1", "2", "3"],
       maxZoom: 20,
-      attribution: "&copy; Google Maps | Dữ liệu bão: NOAA IBTrACS v04r01",
+      attribution: "Lập bởi: Vũ Thành Trung | &copy; Google Maps | NOAA IBTrACS v04r01",
     }),
     dark: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
       subdomains: "abcd",
       maxZoom: 19,
-      attribution: "&copy; CARTO / OSM | Dữ liệu bão: NOAA IBTrACS v04r01",
+      attribution: "Lập bởi: Vũ Thành Trung | &copy; CARTO / OSM | NOAA IBTrACS v04r01",
     }),
   };
 
@@ -2465,7 +2465,7 @@
         ALL_STORMS = DATA.storms;
         STORM_BY_ID = new Map(ALL_STORMS.map((s) => [s.id, s]));
         document.getElementById("datasetSubtitle").textContent =
-          `NOAA IBTrACS v04r01 • ${DATA.meta.totalStorms.toLocaleString("vi-VN")} cơn bão tác động đến Việt Nam (${DATA.meta.minYear}–${DATA.meta.maxYear})`;
+          `Lập bởi: Vũ Thành Trung • ${DATA.meta.totalStorms.toLocaleString("vi-VN")} cơn bão VN (${DATA.meta.minYear}–${DATA.meta.maxYear})`;
         populateFamousStorms();
         applyFilters();
         return true;
@@ -2526,7 +2526,7 @@
     }
 
     document.getElementById("datasetSubtitle").textContent =
-      `NOAA IBTrACS v04r01 • ${DATA.meta.totalStorms.toLocaleString("vi-VN")} cơn bão tác động đến Việt Nam (${DATA.meta.minYear}–${DATA.meta.maxYear})`;
+      `Lập bởi: Vũ Thành Trung • ${DATA.meta.totalStorms.toLocaleString("vi-VN")} cơn bão VN (${DATA.meta.minYear}–${DATA.meta.maxYear})`;
     document.getElementById("yearStart").min = DATA.meta.minYear;
     document.getElementById("yearStart").max = DATA.meta.maxYear;
     document.getElementById("yearStart").value = DATA.meta.minYear;

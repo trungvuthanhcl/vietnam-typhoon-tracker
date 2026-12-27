@@ -557,6 +557,23 @@ html, body {
   margin-left: calc(-1 * var(--sidebar-width));
 }
 
+.sidebar-footer {
+  padding: 7px 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(11, 17, 32, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.sidebar-footer strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .sidebar-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

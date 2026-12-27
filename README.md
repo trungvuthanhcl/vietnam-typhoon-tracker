@@ -1,5 +1,7 @@
 # Vietnam Typhoon Track Explorer (1884–2026)
 
+**Lập bởi: Vũ Thành Trung**
+
 Ứng dụng web tương tác trên **Google Maps** hiển thị toàn bộ lịch sử **1.043 trận bão** và quỹ đạo bão (*typhoon track*) tác động đến Việt Nam từ năm **1884 đến nay**, tích hợp **Thang bão Beaufort 17 cấp (VN)**, **Thang bão Beaufort 30 cấp mở rộng**, **Saffir-Simpson**, đơn vị tốc độ gió **m/s & km/h** và hệ thống **tự động cập nhật 8 nguồn khí tượng trực tiếp**.
 
 🌐 **Truy cập trực tuyến (GitHub Pages):** https://trungvuthanhcl.github.io/vietnam-typhoon-tracker/

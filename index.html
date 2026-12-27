@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <!-- Top Navigation Bar -->
@@ -17,7 +17,7 @@
       <div class="brand-icon" title="Vietnam Typhoon Tracker">🌀</div>
       <div class="brand-text">
         <h1>Vietnam Typhoon Track Explorer</h1>
-        <p id="datasetSubtitle">Dữ liệu NOAA IBTrACS v04r01 • Toàn bộ bão tác động đến Việt Nam</p>
+        <p id="datasetSubtitle">Lập bởi: Vũ Thành Trung • NOAA IBTrACS v04r01 (1884–2026)</p>
       </div>
     </div>
 
@@ -267,6 +267,11 @@
           </div>
         </div>
       </section>
+
+      <div class="sidebar-footer">
+        <span>Lập bởi: <strong>Vũ Thành Trung</strong></span>
+        <span style="color: var(--text-muted);">IBTrACS • Google Maps</span>
+      </div>
     </aside>
 
     <!-- Map Stage -->
@@ -648,8 +653,8 @@
   <!-- Libraries & Data -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="data/vietnam_typhoons.js?v=5"></script>
-  <script src="data/live_feed.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="data/vietnam_typhoons.js?v=6"></script>
+  <script src="data/live_feed.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
