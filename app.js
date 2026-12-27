@@ -152,8 +152,20 @@
     return kt == null ? null : (kt * 0.514444).toFixed(1);
   }
 
+  // 3-second gust conversion factor: WMO TD-No. 1555 (Harper et al. 2010) / TCVN 2737:2023 coastal open terrain B
+  // V_3s = 1.38 * V_10min (approx. 1.214 * V_1min)
+  const GUST_3S_FROM_10M = 1.38;
+
   function ktToMs10(kt) {
     return kt == null ? null : (kt * 0.514444 * 0.88).toFixed(1);
+  }
+
+  function ktToGust3sMs(kt) {
+    return kt == null ? null : (kt * 0.514444 * 0.88 * GUST_3S_FROM_10M).toFixed(1);
+  }
+
+  function ktToGust3sKmh(kt) {
+    return kt == null ? null : Math.round(kt * 1.852 * 0.88 * GUST_3S_FROM_10M);
   }
 
   function ktToVnCap(kt) {
@@ -578,6 +590,7 @@
             : `${ktToMs10(s.vnW)} m/s (${ktToKmh10(s.vnW)} km/h)`)
         : "Chưa rõ gió";
       const presText = s.minP != null ? `${s.minP} hPa` : "";
+      const gustText = s.vnW != null ? `⚡ Giật 3s: ${ktToGust3sMs(s.vnW)} m/s` : "";
       const siteInfo = s._siteDist != null ? ` • Cách điểm ${s._siteDist} km` : "";
 
       card.innerHTML = `
@@ -595,6 +608,7 @@
         <div class="storm-card-meta">
           <span class="impact-tag ${imp.cls}">${imp.text}</span>
           <span>📅 ${s.closestDate}</span>
+          ${gustText ? `<span style="color:#fbbf24;font-weight:600;">${gustText}</span>` : ""}
           ${presText ? `<span>⏱ ${presText}</span>` : ""}
           ${siteInfo ? `<span style="color:var(--accent);">${siteInfo}</span>` : ""}
         </div>
@@ -661,7 +675,7 @@
         this.setStyle({ weight: 4, opacity: 1, color: "#ffffff" });
         const capHover = state.scaleMode === "beaufort30" ? formatBft30Full(ktToBft30(s.vnW)) : formatCapFull(s.vnCap);
         const windStr = s.vnW != null
-          ? `${capHover}<br/>• 10p: <strong>${ktToMs10(s.vnW)} m/s</strong> (${ktToKmh10(s.vnW)} km/h)<br/>• 1p: <strong>${ktToMs(s.vnW)} m/s</strong> (${ktToKmh(s.vnW)} km/h, ${(CAT_INFO[s.vnCat] || CAT_INFO["-2"]).short})`
+          ? `${capHover}<br/>• Gió 10p: <strong>${ktToMs10(s.vnW)} m/s</strong> (${ktToKmh10(s.vnW)} km/h)<br/>• Gió giật 3s (V₃ₛ): <strong style="color:#fbbf24;">${ktToGust3sMs(s.vnW)} m/s</strong> (${ktToGust3sKmh(s.vnW)} km/h)<br/>• Gió 1p: <strong>${ktToMs(s.vnW)} m/s</strong> (${(CAT_INFO[s.vnCat] || CAT_INFO["-2"]).short})`
           : "N/A";
         this.bindTooltip(
           `<div style="font-weight:700;font-size:12.5px;color:#38bdf8;">${s.name} (${s.year})</div>
@@ -819,7 +833,7 @@
       const capLabel = state.scaleMode === "beaufort30" ? formatBft30Full(cap) : formatCapFull(cap);
       const sshsShort = (CAT_INFO[windCat(p[2])] || CAT_INFO["-2"]).short;
       const wStr = p[2] != null
-        ? `<strong>${capLabel}</strong><br/>• Gió 10p (Beaufort): <strong>${ktToMs10(p[2])} m/s</strong> (${ktToKmh10(p[2])} km/h)<br/>• Gió 1p (SSHS ${sshsShort}): <strong>${ktToMs(p[2])} m/s</strong> (${ktToKmh(p[2])} km/h • ${p[2]} kt)`
+        ? `<strong>${capLabel}</strong><br/>• Gió 10p (Beaufort): <strong>${ktToMs10(p[2])} m/s</strong> (${ktToKmh10(p[2])} km/h)<br/>• Gió giật 3s (V₃ₛ): <strong style="color:#fbbf24;">${ktToGust3sMs(p[2])} m/s</strong> (${ktToGust3sKmh(p[2])} km/h)<br/>• Gió 1p (SSHS ${sshsShort}): <strong>${ktToMs(p[2])} m/s</strong> (${ktToKmh(p[2])} km/h • ${p[2]} kt)`
         : "Không có số liệu gió";
       const pStr = p[3] != null ? `${p[3]} hPa` : "N/A";
       const radStr = p[5] ? `<br/>🌀 Bán kính gió cấp 8 (R34): ~${p[5]} km` : "";
@@ -925,6 +939,12 @@
     document.getElementById("pbWind").textContent = p[2] != null
       ? `${ktToMs10(p[2])} m/s • ${ktToKmh10(p[2])} km/h`
       : "Chưa rõ";
+    const pbGustEl = document.getElementById("pbGust");
+    if (pbGustEl) {
+      pbGustEl.textContent = p[2] != null
+        ? `${ktToGust3sMs(p[2])} m/s • ${ktToGust3sKmh(p[2])} km/h`
+        : "Chưa rõ";
+    }
     const pbCapStr = state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(p[2])) : formatCap(ktToVnCap(p[2]));
     document.getElementById("pbPres").textContent = `${p[3] != null ? p[3] + " hPa" : "—"} • ${pbCapStr}`;
 
@@ -996,6 +1016,12 @@
 
     const vnCapTxt = state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(storm.vnW)) : formatCap(storm.vnCap);
     const maxCapTxt = state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(storm.maxW)) : formatCap(storm.maxCap);
+    const vnGustCapTxt = storm.vnW != null
+      ? (state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(storm.vnW * GUST_3S_FROM_10M)) : formatCap(ktToVnCap(storm.vnW * GUST_3S_FROM_10M)))
+      : "";
+    const maxGustCapTxt = storm.maxW != null
+      ? (state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(storm.maxW * GUST_3S_FROM_10M)) : formatCap(ktToVnCap(storm.maxW * GUST_3S_FROM_10M)))
+      : "";
 
     document.getElementById("detailVnWind").textContent = storm.vnW != null
       ? `${ktToMs10(storm.vnW)} m/s • ${vnCapTxt}`
@@ -1004,11 +1030,25 @@
       ? `10p: ${ktToKmh10(storm.vnW)} km/h | 1p: ${ktToMs(storm.vnW)} m/s (${(CAT_INFO[storm.vnCat] || CAT_INFO["-2"]).short})`
       : "Dữ liệu lịch sử thiếu vận tốc gió";
 
+    document.getElementById("detailVnGust").textContent = storm.vnW != null
+      ? `${ktToGust3sMs(storm.vnW)} m/s`
+      : "Chưa rõ";
+    document.getElementById("detailVnGustSub").textContent = storm.vnW != null
+      ? `${ktToGust3sKmh(storm.vnW)} km/h • Giật ${vnGustCapTxt} (1.38×V₁₀ₚ)`
+      : "WMO TD-1555 / địa hình B";
+
     document.getElementById("detailMaxWind").textContent = storm.maxW != null
       ? `${ktToMs10(storm.maxW)} m/s • ${maxCapTxt}`
       : "Chưa rõ";
     document.getElementById("detailMaxWindSub").textContent = storm.maxW != null
       ? `10p: ${ktToKmh10(storm.maxW)} km/h | 1p: ${ktToMs(storm.maxW)} m/s (${(CAT_INFO[storm.cat] || CAT_INFO["-2"]).short})`
+      : "N/A";
+
+    document.getElementById("detailMaxGust").textContent = storm.maxW != null
+      ? `${ktToGust3sMs(storm.maxW)} m/s`
+      : "Chưa rõ";
+    document.getElementById("detailMaxGustSub").textContent = storm.maxW != null
+      ? `${ktToGust3sKmh(storm.maxW)} km/h • Giật ${maxGustCapTxt} (1.38×V₁₀ₚ)`
       : "N/A";
 
     document.getElementById("detailMinPres").textContent = storm.minP != null ? `${storm.minP} hPa` : "N/A";
@@ -1028,13 +1068,13 @@
         ? (state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(p[2])) : state.scaleMode === "beaufort" ? formatCap(ktToVnCap(p[2])) : (CAT_INFO[windCat(p[2])] || CAT_INFO["-2"]).short)
         : "—";
       const msVal = p[2] != null ? (state.scaleMode === "sshs" ? ktToMs(p[2]) : ktToMs10(p[2])) : "—";
-      const kmhVal = p[2] != null ? (state.scaleMode === "sshs" ? ktToKmh(p[2]) : ktToKmh10(p[2])) : "—";
+      const gustVal = p[2] != null ? ktToGust3sMs(p[2]) : "—";
       tr.innerHTML = `
         <td>${p[4].slice(5)}h</td>
         <td>${p[0].toFixed(2)}</td>
         <td>${p[1].toFixed(2)}</td>
         <td style="color:${col};font-weight:700;">${msVal}</td>
-        <td style="color:${col};">${kmhVal}</td>
+        <td style="color:#fbbf24;font-weight:600;">${gustVal}</td>
         <td style="color:${col};font-weight:600;">${capStr}</td>
         <td>${p[3] != null ? p[3] : "—"}</td>
       `;
@@ -1085,6 +1125,9 @@
     const windsMs = storm.pts.map((p) =>
       p[2] != null ? Number(is1Min ? ktToMs(p[2]) : ktToMs10(p[2])) : null
     );
+    const gustsMs = storm.pts.map((p) =>
+      p[2] != null ? Number(ktToGust3sMs(p[2])) : null
+    );
     const press = storm.pts.map((p) => (p[3] != null ? p[3] : null));
 
     profileChart = new Chart(ctx, {
@@ -1100,6 +1143,16 @@
             fill: true,
             tension: 0.3,
             pointRadius: 2,
+            yAxisID: "y",
+          },
+          {
+            label: "Giật 3s (m/s)",
+            data: gustsMs,
+            borderColor: "#fbbf24",
+            borderDash: [3, 2],
+            fill: false,
+            tension: 0.3,
+            pointRadius: 1.5,
             yAxisID: "y",
           },
           {
@@ -1119,11 +1172,11 @@
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 10 } } },
+          legend: { labels: { color: "#cbd5e1", boxWidth: 10, font: { size: 9.5 } } },
           tooltip: {
             callbacks: {
               label: (ctxItem) => {
-                if (ctxItem.datasetIndex === 0 && ctxItem.parsed.y != null) {
+                if (ctxItem.datasetIndex <= 1 && ctxItem.parsed.y != null) {
                   const ms = ctxItem.parsed.y;
                   return `${ctxItem.dataset.label}: ${ms.toFixed(1)} m/s (${Math.round(ms * 3.6)} km/h)`;
                 }
@@ -1236,8 +1289,18 @@
       ? `${ktToMs10(maxW)} m/s`
       : "N/A";
     document.getElementById("kpiSiteMaxStorm").textContent = maxStorm
-      ? `${ktToKmh10(maxW)} km/h (10p) • ${maxStorm.name} (${maxStorm.year}) • ${state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(maxW)) : formatCap(ktToVnCap(maxW))}`
+      ? `${ktToKmh10(maxW)} km/h • ${maxStorm.name} (${maxStorm.year}) • ${state.scaleMode === "beaufort30" ? formatBft30(ktToBft30(maxW)) : formatCap(ktToVnCap(maxW))}`
       : "—";
+    const gustEl = document.getElementById("kpiSiteMaxGust");
+    if (gustEl) {
+      gustEl.textContent = maxW != null ? `${ktToGust3sMs(maxW)} m/s` : "N/A";
+    }
+    const gustSubEl = document.getElementById("kpiSiteMaxGustSub");
+    if (gustSubEl) {
+      gustSubEl.textContent = maxW != null
+        ? `${ktToGust3sKmh(maxW)} km/h (WMO / TCVN 1.38×V₁₀ₚ)`
+        : "WMO / địa hình B";
+    }
     document.getElementById("kpiSiteMinPres").textContent = minP != null ? `${minP}` : "N/A";
     document.getElementById("kpiSiteTyphoon").textContent = typhoons;
   }
@@ -1454,7 +1517,8 @@
         <td>${s.year}</td>
         <td>${s.closestDate}</td>
         <td>${s.province} (${s.region})</td>
-        <td style="color:${dispTop.color};font-weight:700;">${ktToMs10(s.vnW)} m/s • ${ktToKmh10(s.vnW)} km/h <span style="color:var(--text-muted);font-weight:400;">(1p: ${ktToMs(s.vnW)} m/s)</span></td>
+        <td style="color:${dispTop.color};font-weight:700;">${ktToMs10(s.vnW)} m/s • ${ktToKmh10(s.vnW)} km/h</td>
+        <td style="color:#fbbf24;font-weight:700;">${ktToGust3sMs(s.vnW)} m/s <span style="color:var(--text-muted);font-weight:400;">(${ktToGust3sKmh(s.vnW)} km/h)</span></td>
         <td>${capTop}</td>
         <td>${s.minP ?? "—"}</td>
       `;
@@ -1482,13 +1546,14 @@
   }
 
   function exportFilteredCSV() {
-    const header = "IBTrACS_ID,Name,Year,Month,Closest_Date,Impact,Min_Dist_VN_km,Province,Region,VN_Wind_10min_ms,VN_Wind_10min_kmh,VN_Wind_1min_ms,VN_Wind_1min_kt,Beaufort_17,Beaufort_30_VN,Beaufort_30_Max,Lifetime_Max_10min_ms,Lifetime_Max_1min_kt,Min_Pres_hPa\n";
+    const header = "IBTrACS_ID,Name,Year,Month,Closest_Date,Impact,Min_Dist_VN_km,Province,Region,VN_Wind_10min_ms,VN_Wind_10min_kmh,VN_Gust_3s_ms,VN_Gust_3s_kmh,VN_Wind_1min_ms,VN_Wind_1min_kt,Beaufort_17,Beaufort_30_VN,Beaufort_30_Max,Lifetime_Max_10min_ms,Lifetime_Gust_3s_ms,Lifetime_Max_1min_kt,Min_Pres_hPa\n";
     const rows = state.filtered.map((s) =>
       [
         s.id, `"${s.name}"`, s.year, s.month, s.closestDate, s.impact, s.minDist,
         `"${s.province}"`, `"${s.region}"`, ktToMs10(s.vnW) ?? "", ktToKmh10(s.vnW) ?? "",
+        ktToGust3sMs(s.vnW) ?? "", ktToGust3sKmh(s.vnW) ?? "",
         ktToMs(s.vnW) ?? "", s.vnW ?? "", s.vnCap ?? "", ktToBft30(s.vnW) ?? "",
-        ktToBft30(s.maxW) ?? "", ktToMs10(s.maxW) ?? "", s.maxW ?? "", s.minP ?? "",
+        ktToBft30(s.maxW) ?? "", ktToMs10(s.maxW) ?? "", ktToGust3sMs(s.maxW) ?? "", s.maxW ?? "", s.minP ?? "",
       ].join(",")
     );
     downloadFile(`vietnam_typhoons_${state.yearStart}_${state.yearEnd}.csv`, "\uFEFF" + header + rows.join("\n"), "text/csv;charset=utf-8");
@@ -1526,10 +1591,11 @@
   }
 
   function exportSingleStormCSV(storm) {
-    const header = "Time_UTC,Lat_N,Lon_E,Wind_10min_ms,Wind_10min_kmh,Wind_1min_ms,Wind_1min_kmh,Wind_1min_kt,Beaufort_17,Beaufort_30,Pres_hPa,R34_km,R64_km\n";
+    const header = "Time_UTC,Lat_N,Lon_E,Wind_10min_ms,Wind_10min_kmh,Gust_3s_ms,Gust_3s_kmh,Wind_1min_ms,Wind_1min_kmh,Wind_1min_kt,Beaufort_17,Beaufort_30,Pres_hPa,R34_km,R64_km\n";
     const rows = storm.pts.map((p) =>
       [
         `"${p[4]}:00"`, p[0], p[1], ktToMs10(p[2]) ?? "", ktToKmh10(p[2]) ?? "",
+        ktToGust3sMs(p[2]) ?? "", ktToGust3sKmh(p[2]) ?? "",
         ktToMs(p[2]) ?? "", ktToKmh(p[2]) ?? "", p[2] ?? "",
         ktToVnCap(p[2]) ?? "", ktToBft30(p[2]) ?? "", p[3] ?? "", p[5] ?? "", p[6] ?? "",
       ].join(",")

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <!-- Top Navigation Bar -->
@@ -249,9 +249,14 @@
                 <div class="kpi-sub" id="kpiSiteRate">— cơn/năm</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">Gió mạnh nhất gần điểm</div>
+                <div class="kpi-label">Gió 10p mạnh nhất</div>
                 <div class="kpi-value" id="kpiSiteMaxWind">—</div>
                 <div class="kpi-sub" id="kpiSiteMaxStorm">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Gió giật 3s lớn nhất (V₃ₛ)</div>
+                <div class="kpi-value" id="kpiSiteMaxGust" style="color:#fbbf24;">—</div>
+                <div class="kpi-sub" id="kpiSiteMaxGustSub">WMO / địa hình B (1.38×V₁₀ₚ)</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-label">Áp suất tâm thấp nhất</div>
@@ -259,7 +264,7 @@
                 <div class="kpi-sub">hPa (mb)</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">Số bão từ Cat 1 trở lên</div>
+                <div class="kpi-label">Số bão từ Cat 1 / Cấp 10+</div>
                 <div class="kpi-value" id="kpiSiteTyphoon">0</div>
                 <div class="kpi-sub">Bão mạnh – Siêu bão</div>
               </div>
@@ -323,14 +328,24 @@
 
           <div class="detail-stats-grid">
             <div class="detail-stat">
-              <div class="detail-stat-label">Gió cực đại gần VN</div>
+              <div class="detail-stat-label">Gió 10p cực đại gần VN</div>
               <div class="detail-stat-val" id="detailVnWind">—</div>
               <div class="detail-stat-sub" id="detailVnWindSub">—</div>
             </div>
             <div class="detail-stat">
-              <div class="detail-stat-label">Gió cực đại toàn đời</div>
+              <div class="detail-stat-label">Gió giật 3s gần VN (V₃ₛ)</div>
+              <div class="detail-stat-val" id="detailVnGust" style="color:#fbbf24;">—</div>
+              <div class="detail-stat-sub" id="detailVnGustSub">—</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-label">Gió 10p cực đại toàn đời</div>
               <div class="detail-stat-val" id="detailMaxWind">—</div>
               <div class="detail-stat-sub" id="detailMaxWindSub">—</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-label">Gió giật 3s toàn đời (V₃ₛ)</div>
+              <div class="detail-stat-val" id="detailMaxGust" style="color:#fbbf24;">—</div>
+              <div class="detail-stat-sub" id="detailMaxGustSub">—</div>
             </div>
             <div class="detail-stat">
               <div class="detail-stat-label">Áp suất tâm thấp nhất</div>
@@ -358,7 +373,8 @@
             <div class="playback-readout">
               <div>Thời gian (UTC): <strong id="pbTime">—</strong></div>
               <div>Tọa độ: <strong id="pbCoord">—</strong></div>
-              <div>Gió (10-phút): <strong id="pbWind">—</strong></div>
+              <div>Gió 10p: <strong id="pbWind">—</strong></div>
+              <div>Gió giật 3s: <strong id="pbGust" style="color:#fbbf24;">—</strong></div>
               <div>Áp suất / Cấp Bft: <strong id="pbPres">—</strong></div>
             </div>
           </div>
@@ -400,8 +416,8 @@
                     <th>Thời gian</th>
                     <th>Vĩ độ</th>
                     <th>Kinh độ</th>
-                    <th>m/s</th>
-                    <th>km/h</th>
+                    <th>10p (m/s)</th>
+                    <th>Giật 3s</th>
                     <th>Cấp</th>
                     <th>hPa</th>
                   </tr>
@@ -482,7 +498,8 @@
                     <th>Năm</th>
                     <th>Ngày gần VN</th>
                     <th>Tỉnh/Vùng</th>
-                    <th>Gió gần VN (m/s • km/h)</th>
+                    <th>Gió 10p gần VN (m/s • km/h)</th>
+                    <th>Gió giật 3s (m/s)</th>
                     <th>Cấp Bft</th>
                     <th>Áp suất (hPa)</th>
                   </tr>
@@ -653,8 +670,8 @@
   <!-- Libraries & Data -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="data/vietnam_typhoons.js?v=6"></script>
-  <script src="data/live_feed.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="data/vietnam_typhoons.js?v=7"></script>
+  <script src="data/live_feed.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
