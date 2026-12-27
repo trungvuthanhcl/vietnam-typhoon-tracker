@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vietnam Typhoon Tracker — Lịch sử Quỹ đạo Bão tác động đến Việt Nam (1884–2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" title="Vietnam Typhoon Tracker">🌀</div>
+      <div class="brand-text">
+        <h1>Vietnam Typhoon Track Explorer</h1>
+        <p id="datasetSubtitle">Dữ liệu NOAA IBTrACS v04r01 • Toàn bộ bão tác động đến Việt Nam</p>
+      </div>
+    </div>
+
+    <div class="topbar-stats">
+      <div class="stat-pill"><span>Hiển thị:</span> <strong id="statShowing">0</strong> <span>trận bão</span></div>
+      <div class="stat-pill"><span>Đổ bộ trực tiếp:</span> <strong id="statLandfall">0</strong></div>
+      <div class="stat-pill"><span>Giai đoạn:</span> <strong id="statSpan">1884–2026</strong></div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="scale-switch" id="scaleSwitch" title="Chuyển đổi thang phân cấp cường độ bão">
+        <button class="scale-btn active" data-scale="beaufort">Beaufort 17 (VN)</button>
+        <button class="scale-btn" data-scale="beaufort30">Beaufort 30 cấp</button>
+        <button class="scale-btn" data-scale="sshs">Saffir-Simpson</button>
+      </div>
+      <button class="btn" id="btnLiveCenter" title="Trung tâm cập nhật bão tự động từ Digital Typhoon, Zoom Earth, Windy, NCHMF, JMA, JTWC, GDACS">
+        <span class="live-dot" id="liveDot"></span> Trực tiếp
+      </button>
+      <button class="btn" id="btnBeaufortRef" title="Mở bảng tra chi tiết thang bão Beaufort (Cấp 6 – Trên Cấp 17)">📖 Thang Beaufort</button>
+      <button class="btn" id="btnAnalytics" title="Mở bảng thống kê lịch sử bão">📊 Thống kê</button>
+      <button class="btn" id="btnExportGeoJSON" title="Xuất danh sách bão đang lọc ra GeoJSON (QGIS/GIS)">🗺️ GeoJSON</button>
+      <button class="btn" id="btnExportCSV" title="Xuất danh sách bão đang lọc ra file CSV (Excel)">📥 CSV</button>
+      <button class="btn btn-primary" id="btnResetView" title="Đưa bản đồ về toàn cảnh Việt Nam">🇻🇳 Việt Nam</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-tabs">
+        <button class="tab-btn active" data-tab="list">🌀 Danh sách</button>
+        <button class="tab-btn" data-tab="filters">🎛️ Bộ lọc</button>
+        <button class="tab-btn" data-tab="site">📍 Tra cứu điểm</button>
+      </div>
+
+      <!-- TAB 1: Storm List -->
+      <section class="tab-panel active" id="tab-list">
+        <div class="search-box">
+          <div class="input-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" class="text-input" placeholder="Tìm tên bão, năm, tỉnh (VD: Yagi, Linda, 2024, Đà Nẵng)..." />
+            <button class="clear-search-btn" id="btnClearSearch" title="Xóa tìm kiếm">✕</button>
+          </div>
+          <div class="quick-row">
+            <select id="sortSelect" class="select-input sort-select" title="Sắp xếp danh sách">
+              <option value="newest">Sắp xếp: Mới nhất → Cũ nhất</option>
+              <option value="oldest">Sắp xếp: Cũ nhất → Mới nhất</option>
+              <option value="vnWind">Mạnh nhất gần Việt Nam</option>
+              <option value="maxWind">Cực đại mạnh nhất (toàn đời)</option>
+              <option value="minPres">Áp suất tâm thấp nhất (hPa)</option>
+              <option value="closest">Gần đất liền Việt Nam nhất</option>
+            </select>
+            <button class="btn btn-sm" id="btnResetFilters" title="Đặt lại toàn bộ bộ lọc">↺ Đặt lại</button>
+          </div>
+        </div>
+
+        <div class="list-meta">
+          <span>Tìm thấy <strong id="listCount">0</strong> trận bão</span>
+          <span id="activeFilterBadge" style="color: var(--accent);"></span>
+        </div>
+
+        <div class="storm-list" id="stormList"></div>
+      </section>
+
+      <!-- TAB 2: Filters & Famous Storms -->
+      <section class="tab-panel" id="tab-filters">
+        <div class="filter-scroll">
+          <!-- Year Range -->
+          <div class="filter-group">
+            <div class="filter-header">
+              <span class="filter-title">Giai đoạn năm</span>
+              <span id="yearRangeLabel" style="font-size: 11.5px; color: var(--accent); font-weight: 600;">1884 – 2026</span>
+            </div>
+            <div class="year-inputs">
+              <input type="number" id="yearStart" class="text-input" min="1884" max="2026" value="1884" />
+              <span style="color: var(--text-muted);">→</span>
+              <input type="number" id="yearEnd" class="text-input" min="1884" max="2026" value="2026" />
+            </div>
+            <div class="preset-chips" id="yearPresets">
+              <button class="chip active" data-y1="1884" data-y2="2026">Tất cả</button>
+              <button class="chip" data-y1="1945" data-y2="2026">1945–nay</button>
+              <button class="chip" data-y1="1980" data-y2="2026">1980–nay</button>
+              <button class="chip" data-y1="2000" data-y2="2026">2000–nay</button>
+              <button class="chip" data-y1="2016" data-y2="2026">10 năm gần đây</button>
+              <button class="chip" data-y1="2024" data-y2="2026">2024–2026</button>
+            </div>
+          </div>
+
+          <!-- Impact Type -->
+          <div class="filter-group">
+            <div class="filter-header">
+              <span class="filter-title">Mức độ tác động đến Việt Nam</span>
+            </div>
+            <div class="preset-chips" id="impactFilters">
+              <button class="chip active" data-impact="landfall">🔴 Đổ bộ đất liền (≤25 km)</button>
+              <button class="chip active" data-impact="near">🟠 Áp sát bờ (25–150 km)</button>
+              <button class="chip active" data-impact="outer">🔵 Hoàn lưu / Biển VN (150–300 km)</button>
+            </div>
+          </div>
+
+          <!-- Intensity -->
+          <div class="filter-group">
+            <div class="filter-header">
+              <span class="filter-title" id="catFilterTitle">Cấp bão Beaufort (gần VN)</span>
+              <button class="btn btn-sm" id="btnToggleAllCats" style="padding:2px 7px;font-size:10.5px;">Chọn hết</button>
+            </div>
+            <div id="bft30FilterExtras" style="display:none;margin-bottom:8px;flex-direction:column;gap:6px;">
+              <div class="quick-row">
+                <span style="font-size:11px;color:var(--text-secondary);">Tính theo:</span>
+                <div class="scale-switch" id="bft30RefSwitch" style="padding:1px;">
+                  <button class="scale-btn active" data-ref="vn" style="padding:3px 7px;font-size:10.5px;">Gần VN</button>
+                  <button class="scale-btn" data-ref="max" style="padding:3px 7px;font-size:10.5px;">Đỉnh toàn đời</button>
+                </div>
+              </div>
+              <div class="year-inputs" style="margin-bottom:0;">
+                <input type="number" id="bft30Min" class="text-input" min="0" max="30" value="0" style="padding:4px 7px;font-size:11.5px;" title="Cấp Beaufort tối thiểu (0–30)" />
+                <span style="color:var(--text-muted);font-size:11px;">→ Cấp</span>
+                <input type="number" id="bft30Max" class="text-input" min="0" max="30" value="30" style="padding:4px 7px;font-size:11.5px;" title="Cấp Beaufort tối đa (0–30)" />
+              </div>
+            </div>
+            <div class="cat-filter-grid" id="catFilters"></div>
+          </div>
+
+          <!-- Region -->
+          <div class="filter-group">
+            <div class="filter-header">
+              <span class="filter-title">Vùng miền chịu ảnh hưởng</span>
+            </div>
+            <div class="preset-chips" id="regionFilters">
+              <button class="chip active" data-region="Bắc Bộ">Bắc Bộ</button>
+              <button class="chip active" data-region="Bắc Trung Bộ">Bắc Trung Bộ</button>
+              <button class="chip active" data-region="Trung Trung Bộ">Trung Trung Bộ</button>
+              <button class="chip active" data-region="Nam Trung Bộ">Nam Trung Bộ</button>
+              <button class="chip active" data-region="Nam Bộ">Nam Bộ</button>
+            </div>
+          </div>
+
+          <!-- Months -->
+          <div class="filter-group">
+            <div class="filter-header">
+              <span class="filter-title">Tháng hoạt động</span>
+              <button class="btn btn-sm" id="btnToggleAllMonths" style="padding:2px 7px;font-size:10.5px;">Chọn hết</button>
+            </div>
+            <div class="month-grid" id="monthFilters">
+              <button class="chip active" data-month="1">T1</button>
+              <button class="chip active" data-month="2">T2</button>
+              <button class="chip active" data-month="3">T3</button>
+              <button class="chip active" data-month="4">T4</button>
+              <button class="chip active" data-month="5">T5</button>
+              <button class="chip active" data-month="6">T6</button>
+              <button class="chip active" data-month="7">T7</button>
+              <button class="chip active" data-month="8">T8</button>
+              <button class="chip active" data-month="9">T9</button>
+              <button class="chip active" data-month="10">T10</button>
+              <button class="chip active" data-month="11">T11</button>
+              <button class="chip active" data-month="12">T12</button>
+            </div>
+          </div>
+
+          <!-- Notable Historical Storms -->
+          <div class="filter-group">
+            <div class="filter-header">
+              <span class="filter-title">⭐ Các cơn bão lịch sử tiêu biểu</span>
+            </div>
+            <div class="famous-list" id="famousList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Site Radius Query (For Engineering / Location Analysis) -->
+      <section class="tab-panel" id="tab-site">
+        <div class="filter-scroll">
+          <div class="filter-group site-query-box">
+            <div class="filter-header">
+              <span class="filter-title">📍 Truy vấn bão theo tọa độ công trình / địa điểm</span>
+            </div>
+            <p style="font-size: 11.5px; color: var(--text-secondary);">
+              Nhấn nút <strong>"Chọn điểm trên bản đồ"</strong> rồi click trực tiếp lên Google Map, hoặc nhập tọa độ & bán kính để lọc toàn bộ cơn bão từng đi qua vùng dự án.
+            </p>
+            <div class="quick-row">
+              <button class="btn btn-primary" id="btnPickOnMap" style="flex: 1;">🎯 Chọn điểm trên bản đồ</button>
+              <button class="btn" id="btnClearSite" title="Xóa vùng truy vấn">✕ Xóa</button>
+            </div>
+
+            <div class="coord-grid">
+              <div>
+                <label class="field-label" for="siteLat">Vĩ độ (°N)</label>
+                <input type="number" step="0.01" id="siteLat" class="text-input" placeholder="20.84" />
+              </div>
+              <div>
+                <label class="field-label" for="siteLon">Kinh độ (°E)</label>
+                <input type="number" step="0.01" id="siteLon" class="text-input" placeholder="106.68" />
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="siteRadius">Bán kính quét: <strong id="siteRadiusVal" style="color:var(--accent)">100 km</strong></label>
+              <input type="range" id="siteRadius" min="25" max="400" step="25" value="100" class="playback-slider" />
+            </div>
+
+            <div>
+              <label class="field-label">Chọn nhanh địa điểm tiêu biểu:</label>
+              <div class="preset-chips" id="sitePresets">
+                <button class="chip" data-lat="21.03" data-lon="105.85" data-label="Hà Nội">Hà Nội</button>
+                <button class="chip" data-lat="20.84" data-lon="106.68" data-label="Hải Phòng">Hải Phòng</button>
+                <button class="chip" data-lat="20.95" data-lon="107.08" data-label="Hạ Long">Hạ Long</button>
+                <button class="chip" data-lat="18.68" data-lon="105.68" data-label="TP. Vinh">TP. Vinh</button>
+                <button class="chip" data-lat="16.05" data-lon="108.22" data-label="Đà Nẵng">Đà Nẵng</button>
+                <button class="chip" data-lat="13.78" data-lon="109.22" data-label="Quy Nhơn">Quy Nhơn</button>
+                <button class="chip" data-lat="12.24" data-lon="109.19" data-label="Nha Trang">Nha Trang</button>
+                <button class="chip" data-lat="10.78" data-lon="106.70" data-label="TP. HCM">TP. HCM</button>
+                <button class="chip" data-lat="9.18" data-lon="105.15" data-label="Cà Mau">Cà Mau</button>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" id="btnApplySite">🔍 Áp dụng truy vấn bán kính</button>
+          </div>
+
+          <div class="filter-group" id="siteStatsCard" style="display: none;">
+            <div class="filter-header">
+              <span class="filter-title">Kết quả thống kê tại điểm</span>
+              <span id="siteNameTag" style="font-size:11px; color:var(--accent); font-weight:600;"></span>
+            </div>
+            <div class="site-kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Tổng số bão đi qua</div>
+                <div class="kpi-value" id="kpiSiteCount">0</div>
+                <div class="kpi-sub" id="kpiSiteRate">— cơn/năm</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Gió mạnh nhất gần điểm</div>
+                <div class="kpi-value" id="kpiSiteMaxWind">—</div>
+                <div class="kpi-sub" id="kpiSiteMaxStorm">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Áp suất tâm thấp nhất</div>
+                <div class="kpi-value" id="kpiSiteMinPres">—</div>
+                <div class="kpi-sub">hPa (mb)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Số bão từ Cat 1 trở lên</div>
+                <div class="kpi-value" id="kpiSiteTyphoon">0</div>
+                <div class="kpi-sub">Bão mạnh – Siêu bão</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Map Stage -->
+    <section class="map-stage">
+      <div id="map"></div>
+
+      <button class="btn map-toggle-sidebar" id="btnToggleSidebar" title="Thu gọn / Mở rộng thanh điều khiển">☰ Bảng điều khiển</button>
+
+      <!-- Top-right Google Map Layer Controls -->
+      <div class="map-controls-top-right">
+        <div class="basemap-bar" id="basemapBar" title="Chọn chế độ nền Google Maps">
+          <button class="basemap-btn active" data-layer="gHybrid">Google Vệ tinh+</button>
+          <button class="basemap-btn" data-layer="gRoad">Google Bản đồ</button>
+          <button class="basemap-btn" data-layer="gTerrain">Google Địa hình</button>
+          <button class="basemap-btn" data-layer="gSat">Vệ tinh</button>
+          <button class="basemap-btn" data-layer="dark">Nền tối</button>
+        </div>
+        <div class="overlay-bar">
+          <button class="btn btn-sm btn-active" id="btnToggleTracks" title="Bật/tắt toàn bộ đường đi bão đang lọc">〰️ Quỹ đạo</button>
+          <button class="btn btn-sm" id="btnToggleDensity" title="Bật/tắt bản đồ mật độ tần suất bão">🔥 Mật độ bão</button>
+          <button class="btn btn-sm" id="btnToggleAllLabels" title="Hiển thị tên các tỉnh ven biển & Hoàng Sa - Trường Sa">🏷️ Địa danh VN</button>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <div class="legend-header-row">
+          <div class="legend-title" id="legendTitle">Thang bão Beaufort (VN)</div>
+          <button class="legend-info-link" id="btnLegendBeaufort">Chi tiết ↗</button>
+        </div>
+        <div class="legend-items" id="legendItems"></div>
+      </div>
+
+      <!-- Selected Storm Detail Drawer -->
+      <aside class="detail-drawer" id="detailDrawer">
+        <div class="detail-header">
+          <div>
+            <div class="detail-title">
+              <span id="detailName">—</span>
+              <span id="detailBadge" class="cat-badge"></span>
+            </div>
+            <div class="detail-subtitle" id="detailSubtitle">—</div>
+          </div>
+          <button class="btn btn-icon btn-sm" id="btnCloseDetail" title="Đóng chi tiết">✕</button>
+        </div>
+
+        <div class="detail-body">
+          <div id="detailNoteBox" style="display:none; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); border-radius:8px; padding:8px 10px; font-size:11.5px; color:#fde68a;"></div>
+
+          <div class="detail-stats-grid">
+            <div class="detail-stat">
+              <div class="detail-stat-label">Gió cực đại gần VN</div>
+              <div class="detail-stat-val" id="detailVnWind">—</div>
+              <div class="detail-stat-sub" id="detailVnWindSub">—</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-label">Gió cực đại toàn đời</div>
+              <div class="detail-stat-val" id="detailMaxWind">—</div>
+              <div class="detail-stat-sub" id="detailMaxWindSub">—</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-label">Áp suất tâm thấp nhất</div>
+              <div class="detail-stat-val" id="detailMinPres">—</div>
+              <div class="detail-stat-sub" id="detailDates">—</div>
+            </div>
+            <div class="detail-stat">
+              <div class="detail-stat-label">Khu vực ảnh hưởng chính</div>
+              <div class="detail-stat-val" id="detailProvince" style="font-size:13px;">—</div>
+              <div class="detail-stat-sub" id="detailImpact">—</div>
+            </div>
+          </div>
+
+          <!-- Animated Playback Controller -->
+          <div class="playback-card">
+            <div class="playback-top">
+              <span style="font-size:11.5px; font-weight:700; color:var(--accent);">▶ Mô phỏng quỹ đạo (Playback)</span>
+              <div class="playback-controls">
+                <button class="btn btn-sm btn-primary" id="btnPlayPause">▶ Chạy</button>
+                <button class="btn btn-sm" id="btnPlaySpeed" title="Đổi tốc độ phát">2x</button>
+                <button class="btn btn-sm" id="btnFitStorm" title="Zoom vừa khung cơn bão">🎯 Zoom</button>
+              </div>
+            </div>
+            <input type="range" id="playbackSlider" class="playback-slider" min="0" max="1" value="0" />
+            <div class="playback-readout">
+              <div>Thời gian (UTC): <strong id="pbTime">—</strong></div>
+              <div>Tọa độ: <strong id="pbCoord">—</strong></div>
+              <div>Gió (10-phút): <strong id="pbWind">—</strong></div>
+              <div>Áp suất / Cấp Bft: <strong id="pbPres">—</strong></div>
+            </div>
+          </div>
+
+          <!-- Intensity Profile Chart -->
+          <div class="chart-box">
+            <div class="chart-title">
+              <span id="profileChartTitle">Biểu đồ cường độ gió (m/s) &amp; áp suất (hPa)</span>
+              <span style="color:var(--text-muted);font-weight:400;">6h / 3h</span>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="stormProfileChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Quick Export for This Storm -->
+          <div class="quick-row">
+            <button class="btn btn-sm" id="btnExportStormCSV" style="flex:1;">📥 Xuất CSV bão này</button>
+            <button class="btn btn-sm" id="btnExportStormGeoJSON" style="flex:1;">🗺️ Xuất GeoJSON bão này</button>
+          </div>
+
+          <!-- External Live Meteorological Sources for Selected Storm -->
+          <div class="ext-links-row" id="detailExtLinks">
+            <a class="ext-link-btn" id="linkZoomEarth" href="https://zoom.earth/storms/" target="_blank" rel="noopener">🌍 Zoom Earth ↗</a>
+            <a class="ext-link-btn" id="linkDigitalTyphoon" href="https://agora.ex.nii.ac.jp/digital-typhoon/" target="_blank" rel="noopener">🛰️ Digital Typhoon ↗</a>
+            <a class="ext-link-btn" id="linkWindy" href="https://www.windy.com/" target="_blank" rel="noopener">🌬️ Windy ↗</a>
+          </div>
+
+          <!-- Track Points Table -->
+          <div>
+            <div class="filter-header" style="margin-bottom:6px;">
+              <span class="filter-title">Chi tiết các mốc tọa độ quỹ đạo</span>
+              <span id="detailPtCount" style="font-size:11px;color:var(--text-muted);"></span>
+            </div>
+            <div class="track-table-wrap">
+              <table class="track-table">
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Vĩ độ</th>
+                    <th>Kinh độ</th>
+                    <th>m/s</th>
+                    <th>km/h</th>
+                    <th>Cấp</th>
+                    <th>hPa</th>
+                  </tr>
+                </thead>
+                <tbody id="trackTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Analytics Dashboard Modal -->
+  <div class="modal-backdrop" id="analyticsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📊 Thống kê lịch sử bão tác động đến Việt Nam (theo bộ lọc hiện tại)</h2>
+        <button class="btn btn-sm" id="btnCloseAnalytics">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="analytics-kpis">
+          <div class="kpi-card">
+            <div class="kpi-label">Tổng số trận bão</div>
+            <div class="kpi-value" id="anTotal">0</div>
+            <div class="kpi-sub" id="anAvgYear">— cơn / năm</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Đổ bộ trực tiếp VN</div>
+            <div class="kpi-value" id="anLandfall" style="color:#fda4af;">0</div>
+            <div class="kpi-sub" id="anLandfallPct">—% tổng số</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Siêu bão (Cat 4–5)</div>
+            <div class="kpi-value" id="anSuper" style="color:#e879f9;">0</div>
+            <div class="kpi-sub">Tính theo cực đại toàn đời</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Năm nhiều bão nhất</div>
+            <div class="kpi-value" id="anPeakYear" style="color:#fbbf24;">—</div>
+            <div class="kpi-sub" id="anPeakYearCount">— cơn bão</div>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="analytics-card full-width">
+            <h3>Số lượng bão tác động đến Việt Nam theo từng năm</h3>
+            <div style="height:220px; position:relative;">
+              <canvas id="chartByYear"></canvas>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>Phân bố theo tháng (Mùa bão Việt Nam)</h3>
+            <div style="height:210px; position:relative;">
+              <canvas id="chartByMonth"></canvas>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>Phân bố theo vùng miền Việt Nam</h3>
+            <div style="height:210px; position:relative;">
+              <canvas id="chartByRegion"></canvas>
+            </div>
+          </div>
+          <div class="analytics-card full-width">
+            <h3 id="chartBeaufortTitle">Phân bố số trận bão theo Thang bão Beaufort Việt Nam (cường độ khi gần VN)</h3>
+            <div style="height:220px; position:relative;">
+              <canvas id="chartByBeaufort"></canvas>
+            </div>
+          </div>
+          <div class="analytics-card full-width">
+            <h3>Top 15 cơn bão mạnh nhất gần Việt Nam (trong bộ lọc hiện tại)</h3>
+            <div class="track-table-wrap" style="max-height:240px;">
+              <table class="track-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Tên bão</th>
+                    <th>Năm</th>
+                    <th>Ngày gần VN</th>
+                    <th>Tỉnh/Vùng</th>
+                    <th>Gió gần VN (m/s • km/h)</th>
+                    <th>Cấp Bft</th>
+                    <th>Áp suất (hPa)</th>
+                  </tr>
+                </thead>
+                <tbody id="topStormsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beaufort Scale Reference Modal -->
+  <div class="modal-backdrop" id="beaufortModal">
+    <div class="modal-card" style="width: min(1220px, 96vw);">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h2 id="beaufortModalTitle">📖 Bảng tra Thang sức gió bão Beaufort</h2>
+          <div class="scale-switch" id="bftModalTabs">
+            <button class="scale-btn active" data-bfttab="17">Beaufort 17 cấp (QĐ 18 VN)</button>
+            <button class="scale-btn" data-bfttab="30">Beaufort 30 cấp mở rộng (0–30)</button>
+          </div>
+        </div>
+        <button class="btn btn-sm" id="btnCloseBeaufort">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="bft-note-banner" id="beaufortNoteBanner">
+          <strong>Quy chuẩn quy đổi:</strong> Thang bão Beaufort Việt Nam (QĐ 18/2021/QĐ-TTg) sử dụng tốc độ gió trung bình 10 phút, quy đổi từ dữ liệu gió 1 phút của NOAA IBTrACS (JTWC) theo hệ số WMO (<code>V<sub>10p</sub> ≈ 0,88 × V<sub>1p</sub></code>). <strong>Nhấn vào bất kỳ dòng cấp Beaufort nào</strong> để lọc ngay các cơn bão thuộc nhóm cấp đó trên Google Maps!
+        </div>
+        <div class="track-table-wrap" style="max-height: 62vh;">
+          <table class="beaufort-table">
+            <thead>
+              <tr id="beaufortTableHead">
+                <th>Cấp Beaufort</th>
+                <th>Phân loại</th>
+                <th>Gió (km/h)</th>
+                <th>Gió (m/s)</th>
+                <th>Gió (knots)</th>
+                <th>Tương đương</th>
+                <th>Gần VN</th>
+                <th>Đỉnh toàn đời</th>
+                <th>Tác động đặc trưng trên đất liền & biển</th>
+              </tr>
+            </thead>
+            <tbody id="beaufortTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Multi-Source Auto-Update Intelligence Modal -->
+  <div class="modal-backdrop" id="liveModal">
+    <div class="modal-card" style="width: min(1220px, 96vw);">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2>📡 Trung tâm Tự động Cập nhật Bão Trực tiếp (Đa nguồn)</h2>
+          <span id="liveLastUpdated" style="font-size:11.5px;color:var(--accent);font-weight:600;">Đang tải...</span>
+        </div>
+        <button class="btn btn-sm" id="btnCloseLive">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div class="live-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnSyncNow">🔄 Cập nhật nguồn trực tiếp ngay</button>
+            <button class="btn btn-sm" id="btnSyncIBTrACS" title="Tải bổ sung dữ liệu 3 năm gần nhất từ NOAA IBTrACS và gộp vào bản đồ lịch sử">🌐 Đồng bộ dữ liệu lịch sử NOAA IBTrACS</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-secondary);">
+            <span>Tự động cập nhật:</span>
+            <select id="autoIntervalSelect" class="select-input" style="width:auto;padding:4px 8px;font-size:11.5px;">
+              <option value="15">Mỗi 15 phút</option>
+              <option value="30" selected>Mỗi 30 phút</option>
+              <option value="60">Mỗi 60 phút</option>
+              <option value="180">Mỗi 3 giờ</option>
+              <option value="0">Tắt tự động</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="live-tabs" id="liveTabs">
+          <button class="btn btn-sm btn-active" data-livetab="overview">📡 Tổng quan &amp; Bão đang hoạt động</button>
+          <button class="btn btn-sm" data-livetab="nchmf">🇻🇳 Tin KTTV NCHMF Việt Nam</button>
+          <button class="btn btn-sm" data-livetab="digital">🛰️ Digital Typhoon (NII Nhật Bản)</button>
+          <button class="btn btn-sm" data-livetab="windy">🌬️ Bản đồ Windy &amp; Zoom Earth trực tiếp</button>
+        </div>
+
+        <!-- Live Tab 1: Overview & Active Cyclones -->
+        <div class="live-tab-panel active" id="livetab-overview">
+          <div class="sources-grid" id="liveSourcesGrid"></div>
+
+          <div class="analytics-card">
+            <h3>🌀 Các cơn bão / vùng áp thấp đang hoạt động (Zoom Earth • JMA • GDACS)</h3>
+            <div id="liveActiveStormsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="analytics-grid">
+            <div class="analytics-card">
+              <h3>⚓ Khuyến cáo mới nhất từ JTWC (Tây Bắc TBD)</h3>
+              <div id="liveJtwcList" style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;"></div>
+            </div>
+            <div class="analytics-card">
+              <h3>🌐 Cảnh báo bão gần đây từ GDACS (Liên Hợp Quốc)</h3>
+              <div id="liveGdacsList" style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Tab 2: NCHMF Vietnam Bulletins -->
+        <div class="live-tab-panel" id="livetab-nchmf">
+          <div class="bft-note-banner">
+            Bản tin thời tiết nguy hiểm, gió mạnh trên Biển Đông, bão và áp thấp nhiệt đới được thu thập tự động từ <strong>Trung tâm Dự báo Khí tượng Thủy văn Quốc gia (<a href="https://www.nchmf.gov.vn/kttv/" target="_blank" rel="noopener" style="color:var(--accent);">nchmf.gov.vn/kttv/</a>)</strong>.
+          </div>
+          <div class="bulletin-list" id="liveNchmfList"></div>
+        </div>
+
+        <!-- Live Tab 3: Digital Typhoon (NII Japan) -->
+        <div class="live-tab-panel" id="livetab-digital">
+          <div class="bft-note-banner" id="dtBanner">
+            Danh sách các cơn bão mùa hiện tại trên Tây Bắc Thái Bình Dương từ <strong>Digital Typhoon — Viện Tin học Quốc gia Nhật Bản (<a href="https://agora.ex.nii.ac.jp/digital-typhoon/" target="_blank" rel="noopener" style="color:var(--accent);">agora.ex.nii.ac.jp</a>)</strong>.
+          </div>
+          <div class="track-table-wrap" style="max-height: 52vh;">
+            <table class="beaufort-table">
+              <thead>
+                <tr>
+                  <th>Mã JMA</th>
+                  <th>Tên quốc tế</th>
+                  <th>Khởi phát (UTC)</th>
+                  <th>Kết thúc (UTC)</th>
+                  <th>Thời gian</th>
+                  <th>Áp suất min</th>
+                  <th>Liên kết Digital Typhoon</th>
+                </tr>
+              </thead>
+              <tbody id="liveDtTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Live Tab 4: Embedded Windy Live Wind Map & Direct Links -->
+        <div class="live-tab-panel" id="livetab-windy">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div class="preset-chips" id="windyLayerChips">
+              <button class="chip active" data-overlay="wind">💨 Gió (m/s)</button>
+              <button class="chip" data-overlay="gust">🌬️ Gió giật (m/s)</button>
+              <button class="chip" data-overlay="rain">🌧️ Mưa &amp; Dông</button>
+              <button class="chip" data-overlay="pressure">🌡️ Khí áp (hPa)</button>
+              <button class="chip" data-overlay="waves">🌊 Sóng biển</button>
+              <button class="chip" data-overlay="satellite">🛰️ Mây vệ tinh</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a class="btn btn-sm" href="https://www.windy.com/-Hurricane-tracker/hurricanes?16.2,108.5,6" target="_blank" rel="noopener">🌬️ Mở Windy Hurricane Tracker ↗</a>
+              <a class="btn btn-sm" href="https://zoom.earth/maps/satellite/#view=16.2,108.5,6z" target="_blank" rel="noopener">🌍 Mở Zoom Earth Live ↗</a>
+              <a class="btn btn-sm" href="https://agora.ex.nii.ac.jp/digital-typhoon/" target="_blank" rel="noopener">🛰️ Digital Typhoon ↗</a>
+            </div>
+          </div>
+          <div class="windy-frame-wrap">
+            <iframe id="windyIframe" title="Windy Live Weather Map Vietnam" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Libraries & Data -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="data/vietnam_typhoons.js?v=5"></script>
+  <script src="data/live_feed.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

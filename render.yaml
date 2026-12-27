@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: vietnam-typhoon-tracker
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py $PORT --no-browser --host 0.0.0.0
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
